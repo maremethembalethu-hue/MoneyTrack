@@ -1,0 +1,70 @@
+package com.MoneyTracker.demo.dao.impl;
+
+import com.MoneyTracker.demo.dao.CategoryDao;
+import com.MoneyTracker.demo.domain.Category;
+
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CategoryDaoImpl implements CategoryDao {
+
+    public static class CategoryRowMapper implements RowMapper<Category> {
+
+        @Override
+        public Category mapRow(ResultSet rs, int rowNum) throws SQLException {
+            return Category.builder().id(rs.getLong("id")).name(rs.getString("name")).build();
+        }
+
+    }
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public CategoryDaoImpl(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public List<Category> findAll() {
+        return jdbcTemplate.query("SELECT id, name FROM categories ORDER BY name", new CategoryRowMapper());
+
+    }
+
+    @Override
+    public Optional<Category> findById(Long id) {
+        List<Category> results = jdbcTemplate
+                .query("SELECT id, name FROM categories WHERE id = ?", new CategoryRowMapper(), id);
+
+        return results.stream().findFirst();
+    }
+
+    @Override
+    public Long save(Category category) {
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update("INSERT INTO categories (name) VALUES (?)", keyHolder);
+        return keyHolder.getKey().longValue();
+    }
+
+    @Override
+    public boolean update(Category category) {
+        int rows = jdbcTemplate.update(
+                "UPDATE categories SET name = ? WHERE id = ?",
+                category.getName(), category.getId());
+        return rows > 0;
+    }
+
+    @Override
+    public boolean deleteById(Long id) {
+        return jdbcTemplate.update("DELETE FROM categories WHERE id = ?", id) > 0;
+    }
+
+}
