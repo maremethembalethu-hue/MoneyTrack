@@ -28,24 +28,3 @@ public class Transaction {
     private Category category;
 
 }
-
-// public class TransactionEntity {
-
-// @Id
-// @GeneratedValue(strategy = GenerationType.IDENTITY)
-// private Long id;
-
-// private String description;
-
-// private Double amount;
-
-// private String type;
-
-// private LocalDate transactionDate;
-
-// @ManyToOne
-// @JoinColumn(name = "category_id")
-// private CategoryEntity category;
-
-// private LocalDateTime createdAt;
-// }
