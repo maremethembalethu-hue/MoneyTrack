@@ -3,7 +3,6 @@ package com.MoneyTracker.demo.dao.impl;
 import com.MoneyTracker.demo.dao.CategoryDao;
 import com.MoneyTracker.demo.domain.Category;
 
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -50,7 +49,7 @@ public class CategoryDaoImpl implements CategoryDao {
     @Override
     public Long save(Category category) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcTemplate.update("INSERT INTO categories (name) VALUES (?)", keyHolder);
+        jdbcTemplate.update("INSERT INTO categories (?) VALUES (?)", category.getName(), keyHolder);
         return keyHolder.getKey().longValue();
     }
 

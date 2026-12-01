@@ -22,9 +22,9 @@ public class Transaction {
 
     private String type;
 
+    private Long categoryId;
+
     private LocalDate transactionDate;
     private LocalDateTime createdAt;
-
-    private Category category;
 
 }
