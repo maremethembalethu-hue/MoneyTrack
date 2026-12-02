@@ -1,4 +1,4 @@
-package com.MoneyTracker.demo.domain;
+package com.MoneyTracker.demo.domain.entities;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;

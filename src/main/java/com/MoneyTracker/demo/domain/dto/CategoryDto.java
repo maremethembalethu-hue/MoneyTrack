@@ -1,4 +1,4 @@
-package com.MoneyTracker.demo.domain;
+package com.MoneyTracker.demo.domain.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,8 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class Category {
-
+public class CategoryDto {
     private Long id;
     private String name;
 

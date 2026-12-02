@@ -1,7 +1,7 @@
 package com.MoneyTracker.demo.dao.impl;
 
 import com.MoneyTracker.demo.dao.CategoryDao;
-import com.MoneyTracker.demo.domain.Category;
+import com.MoneyTracker.demo.domain.entities.Category;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

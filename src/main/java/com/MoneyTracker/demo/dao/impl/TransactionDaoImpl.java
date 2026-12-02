@@ -6,8 +6,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
-import com.MoneyTracker.demo.domain.Transaction;
 import com.MoneyTracker.demo.dao.TransactionDao;
+import com.MoneyTracker.demo.domain.entities.Transaction;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;

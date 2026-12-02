@@ -1,8 +1,9 @@
 package com.MoneyTracker.demo.dao;
 
-import com.MoneyTracker.demo.domain.Category;
 import java.util.List;
 import java.util.Optional;
+
+import com.MoneyTracker.demo.domain.entities.Category;
 
 public interface CategoryDao {
 
