@@ -1,5 +1,6 @@
 package com.MoneyTracker.demo.services.impl;
 
+import com.MoneyTracker.demo.services.CategoryService;
 import com.MoneyTracker.demo.dao.CategoryDao;
 import com.MoneyTracker.demo.exception.NotFoundException;
 import com.MoneyTracker.demo.domain.entities.Category;
@@ -7,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class CategoryServiceImpl {
+public class CategoryServiceImpl implements CategoryService {
     private final CategoryDao categoryDao;
 
     public CategoryService(CategoryDao categoryDao) {
