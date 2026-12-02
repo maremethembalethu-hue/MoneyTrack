@@ -53,7 +53,7 @@ public class CategoryController {
         return new ResponseEntity<>(categoryMapper.mapTo(savedCategory), HttpStatus.CREATED);
     }
 
-    @PutMapping(path = "/authors/{id}")
+    @PutMapping(path = "/category/{id}")
     public ResponseEntity<CategoryDto> update(
             @PathVariable("id") Long id,
             @RequestBody CategoryDto categoryDto) {
