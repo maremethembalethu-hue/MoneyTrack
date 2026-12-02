@@ -11,56 +11,75 @@ public final class TestDataUtil {
     }
 
     public static Category createTestCategoryA() {
-        Category category = Category.builder()
+        return Category.builder()
+                .name("Food")
+                .build();
+
+    }
+
+    public static CategoryDto createTestCategoryDtoA() {
+        return CategoryDto.builder()
                 .name("Food")
                 .build();
 
     }
 
     public static Category createTestCategoryB() {
-        Category category = Category.builder()
+        return Category.builder()
                 .name("Transport")
                 .build();
 
     }
 
     public static Category createTestCategoryC() {
-        Category category = Category.builder()
+        return Category.builder()
                 .name("Entertainment")
                 .build();
 
     }
 
-    public static Transaction createTestTransactionA() {
+    public static Transaction createTestTransactionA(final Category category) {
         Transaction transaction = Transaction.builder()
                 .description("Monthly Salary")
                 .amount(25000.00)
                 .type("INCOME")
-                .categoryId(1L)
+                .categoryId(category.getId())
                 .transactionDate(LocalDate.of(2026, 12, 1))
                 .createdAt(LocalDateTime.now())
                 .build();
 
     }
 
-    public static Transaction createTestTransactionB() {
+    public static TransactionDto createTestTransactionDtoA(final Category category) {
+        Transaction transaction = Transaction.builder()
+                .description("Monthly Salary")
+                .amount(25000.00)
+                .type("INCOME")
+                .categoryId(category.getId())
+                .transactionDate(LocalDate.of(2026, 12, 1))
+                .createdAt(LocalDateTime.now())
+                .build();
+
+    }
+
+    public static Transaction createTestTransactionB(final Category category) {
         Transaction transaction = Transaction.builder()
                 .description("Grocery Shopping")
                 .amount(1500.00)
                 .type("EXPENSE")
-                .categoryId(2L)
+                .categoryId(category.getId())
                 .transactionDate(LocalDate.of(2026, 12, 2))
                 .createdAt(LocalDateTime.now())
                 .build();
 
     }
 
-    public static Transaction createTestTransactionC() {
+    public static Transaction createTestTransactionC(final Category category) {
         Transaction transaction = Transaction.builder()
                 .description("Electricity Bill")
                 .amount(850.50)
                 .type("EXPENSE")
-                .categoryId(3L)
+                .categoryId(category.getId())
                 .transactionDate(LocalDate.of(2026, 12, 2))
                 .createdAt(LocalDateTime.now())
                 .build();
