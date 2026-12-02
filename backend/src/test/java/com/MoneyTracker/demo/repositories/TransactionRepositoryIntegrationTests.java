@@ -63,7 +63,7 @@ public class TransactionRepositoryIntegrationTests {
         Transaction transactionA = TestDataUtil.createTestTransactionA(category);
         underTest.save(transactionA);
 
-        transactionA.setTitle("UPDATED");
+        transactionA.setDescription("Going To The Movies");
         underTest.save(transactionA);
 
         Optional<Transaction> result = underTest.findById(transactionA.categoryId());
