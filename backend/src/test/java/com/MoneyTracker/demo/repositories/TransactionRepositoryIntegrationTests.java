@@ -32,7 +32,7 @@ public class TransactionRepositoryIntegrationTests {
         Category category = TestDataUtil.createTestCategoryA();
         Transaction transaction = TestDataUtil.createTestTransactionA(category);
         underTest.save(transaction);
-        Optional<Transaction> result = underTest.findById(transaction.categoryId());
+        Optional<Transaction> result = underTest.findById(transaction.getCategoryId());
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(transaction);
     }
@@ -66,7 +66,7 @@ public class TransactionRepositoryIntegrationTests {
         transactionA.setDescription("Going To The Movies");
         underTest.save(transactionA);
 
-        Optional<Transaction> result = underTest.findById(transactionA.categoryId());
+        Optional<Transaction> result = underTest.findById(transactionA.getCategoryId());
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(transactionA);
     }
@@ -78,9 +78,9 @@ public class TransactionRepositoryIntegrationTests {
         Transaction transactionA = TestDataUtil.createTestTransactionA(category);
         underTest.save(transactionA);
 
-        underTest.deleteById(transactionA.categoryId());
+        underTest.deleteById(transactionA.getCategoryId());
 
-        Optional<Transaction> result = underTest.findById(transactionA.categoryId());
+        Optional<Transaction> result = underTest.findById(transactionA.getCategoryId());
         assertThat(result).isEmpty();
     }
 }

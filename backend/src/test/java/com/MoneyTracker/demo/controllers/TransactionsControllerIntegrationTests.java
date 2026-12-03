@@ -5,12 +5,16 @@ import com.MoneyTracker.demo.domain.dto.TransactionDto;
 import com.MoneyTracker.demo.domain.entities.Transaction;
 import com.MoneyTracker.demo.domain.entities.Category;
 import com.MoneyTracker.demo.services.TransactionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+
+import tools.jackson.databind.json.JsonMapper;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
@@ -27,7 +31,7 @@ public class TransactionsControllerIntegrationTests {
 
         private MockMvc mockMvc;
 
-        private ObjectMapper objectMapper;
+        private JsonMapper jsonMapper;
 
         private TransactionService transactionService;
 
@@ -35,19 +39,19 @@ public class TransactionsControllerIntegrationTests {
         public TransactionsControllerIntegrationTests(MockMvc mockMvc, TransactionService transactionService) {
                 this.mockMvc = mockMvc;
                 this.transactionService = transactionService;
-                this.objectMapper = new ObjectMapper();
+                this.jsonMapper = new JsonMapper();
         }
 
         @Test
         public void testThatCreateTransactionReturnsHttpStatus201Created() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.put("/transaction")
                                                 .contentType(MediaType.APPLICATION_JSON)
-                                                .content(TransactionJson))
+                                                .content(transactionJson))
                                 .andExpect(
                                                 MockMvcResultMatchers.status().isCreated());
         }
@@ -56,16 +60,16 @@ public class TransactionsControllerIntegrationTests {
         public void testThatUpdateTransactionReturnsHttpStatus200Ok() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                Transaction savedTransaction = TransactionService.update(
+                Transaction savedTransaction = transactionService.update(
                                 testTransactionA.getId(), testTransactionA);
 
                 TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
                 testTransactionDtoA.setId(savedTransaction.getId());
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionDtoA);
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(MockMvcRequestBuilders.put("/transaction/" + savedTransaction.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(TransactionJson))
+                                .content(transactionJson))
                                 .andExpect(MockMvcResultMatchers.status().isOk());
         }
 
@@ -73,7 +77,7 @@ public class TransactionsControllerIntegrationTests {
         public void testThatCreateTransactionReturnsCreatedTransaction() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                String transactionJson = objectMapper.writeValueAsString(testTransactionA);
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.post("/transactions")
@@ -90,18 +94,18 @@ public class TransactionsControllerIntegrationTests {
         public void testThatUpdateTransactionReturnsUpdatedTransaction() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                Transaction savedTransaction = TransactionService.createUpdateTransaction(
+                Transaction savedTransaction = transactionService.update(
                                 testTransactionA.getId(), testTransactionA);
 
                 TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
                 testTransactionDtoA.setId(savedTransaction.getId());
                 testTransactionDtoA.setDescription("Going To The Movies");
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionDtoA);
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.put("/transaction/" + savedTransaction.getId())
                                                 .contentType(MediaType.APPLICATION_JSON)
-                                                .content(TransactionJson))
+                                                .content(transactionJson))
                                 .andExpect(MockMvcResultMatchers.jsonPath("$.categoryId").value(category.getId()))
                                 .andExpect(MockMvcResultMatchers.jsonPath("$.description")
                                                 .value("Going To The Movies"));
@@ -120,7 +124,7 @@ public class TransactionsControllerIntegrationTests {
         public void testThatListTransactionsReturnsTransaction() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                TransactionService.update(testTransactionA.getId(), testTransactionA);
+                transactionService.update(testTransactionA.getId(), testTransactionA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.get("/transaction")
@@ -134,7 +138,7 @@ public class TransactionsControllerIntegrationTests {
         public void testThatGetTransactionReturnsHttpStatus200OkWhenTransactionExists() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                TransactionService.update(testTransactionA.getId(), testTransactionA);
+                transactionService.update(testTransactionA.getId(), testTransactionA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.get("/transaction/" + testTransactionA.getId())
@@ -158,16 +162,16 @@ public class TransactionsControllerIntegrationTests {
         public void testThatPartialUpdateTransactionReturnsHttpStatus200Ok() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                TransactionService.update(testTransactionA.getId(), testTransactionA);
+                transactionService.update(testTransactionA.getId(), testTransactionA);
 
-                TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                testTransactionA.setDescription("Going To The Movies");
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
+                TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
+                testTransactionDtoA.setDescription("Going To The Movies");
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(
-                                MockMvcRequestBuilders.patch("/transaction/" + testTransactionA.getId())
+                                MockMvcRequestBuilders.patch("/transaction/" + testTransactionDtoA.getId())
                                                 .contentType(MediaType.APPLICATION_JSON)
-                                                .content(TransactionJson))
+                                                .content(transactionJson))
                                 .andExpect(MockMvcResultMatchers.status().isOk());
         }
 
@@ -175,17 +179,17 @@ public class TransactionsControllerIntegrationTests {
         public void testThatPartialUpdateTransactionReturnsUpdatedTransaction() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                TransactionService.update(testTransactionA.getId(), testTransactionA);
+                transactionService.update(testTransactionA.getId(), testTransactionA);
 
-                TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                testTransactionA.setDescription("Going To The Movies");
+                TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
+                testTransactionDtoA.setDescription("Going To The Movies");
                 ;
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
+                String transactionJson = jsonMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.patch("/transaction/" + testTransactionA.getId())
                                                 .contentType(MediaType.APPLICATION_JSON)
-                                                .content(TransactionJson))
+                                                .content(transactionJson))
                                 .andExpect(MockMvcResultMatchers.jsonPath("$.categoryId").value(category.getId()))
                                 .andExpect(MockMvcResultMatchers.jsonPath("$.description")
                                                 .value("Going To The Movies"));
@@ -203,7 +207,7 @@ public class TransactionsControllerIntegrationTests {
         public void testThatDeleteExistingTransactionReturnsHttpStatus204NoContent() throws Exception {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
-                TransactionService.createUpdateTransaction(testTransactionA.getId(), testTransactionA);
+                transactionService.update(testTransactionA.getId(), testTransactionA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.delete("/transaction/" + testTransactionA.getId())

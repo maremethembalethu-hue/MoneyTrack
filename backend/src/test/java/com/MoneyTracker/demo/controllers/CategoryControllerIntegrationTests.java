@@ -4,12 +4,15 @@ import com.MoneyTracker.demo.TestDataUtil;
 import com.MoneyTracker.demo.domain.dto.CategoryDto;
 import com.MoneyTracker.demo.domain.entities.Category;
 import com.MoneyTracker.demo.services.CategoryService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+
+import tools.jackson.databind.json.JsonMapper;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
@@ -28,24 +31,24 @@ public class CategoryControllerIntegrationTests {
 
     private MockMvc mockMvc;
 
-    private ObjectMapper objectMapper;
+    private JsonMapper jsonMapper;
 
     @Autowired
     public CategoryControllerIntegrationTests(MockMvc mockMvc, CategoryService categoryService) {
         this.mockMvc = mockMvc;
         this.categoryService = categoryService;
-        this.objectMapper = new ObjectMapper();
+        this.jsonMapper = new JsonMapper();
     }
 
     @Test
     public void testThatCreateCategorySuccessfullyReturnsHttp201Created() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        String CategoryJson = objectMapper.writeValueAsString(testCategoryA);
+        String categoryJson = jsonMapper.writeValueAsString(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.post("/category")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(CategoryJson))
+                        .content(categoryJson))
                 .andExpect(
                         MockMvcResultMatchers.status().isCreated());
     }
@@ -53,12 +56,12 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatCreateCategorySuccessfullyReturnsSavedCategory() throws Exception {
         CategoryDto testCategoryA = TestDataUtil.createTestCategoryDtoA();
-        String CategoryJson = objectMapper.writeValueAsString(testCategoryA);
+        String categoryJson = jsonMapper.writeValueAsString(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.post("/category")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(CategoryJson))
+                        .content(categoryJson))
                 .andExpect(
                         MockMvcResultMatchers.jsonPath("$.id").isNumber())
                 .andExpect(
@@ -123,7 +126,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatFullUpdateCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        String categoryDtoJson = objectMapper.writeValueAsString(testCategoryDtoA);
+        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
         mockMvc.perform(
                 MockMvcRequestBuilders.put("/category/" + 99)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -137,7 +140,7 @@ public class CategoryControllerIntegrationTests {
         Category savedCategory = categoryService.create(testCategoryA);
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        String categoryDtoJson = objectMapper.writeValueAsString(testCategoryDtoA);
+        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.put("/category/" + savedCategory.getId())
@@ -154,16 +157,16 @@ public class CategoryControllerIntegrationTests {
         Category categoryDto = TestDataUtil.createTestCategoryB();
         categoryDto.setId(savedCategory.getId());
 
-        String CategoryDtoUpdateJson = objectMapper.writeValueAsString(CategoryDto);
+        String categoryDtoUpdateJson = jsonMapper.writeValueAsString(categoryDto);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.put("/category/" + savedCategory.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(CategoryDtoUpdateJson))
+                        .content(categoryDtoUpdateJson))
                 .andExpect(
                         MockMvcResultMatchers.jsonPath("$.id").value(savedCategory.getId()))
                 .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value(CategoryDto.getName()));
+                        MockMvcResultMatchers.jsonPath("$.name").value(categoryDto.getName()));
     }
 
     @Test
@@ -173,7 +176,7 @@ public class CategoryControllerIntegrationTests {
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
         testCategoryDtoA.setName("UPDATED");
-        String categoryDtoJson = objectMapper.writeValueAsString(testCategoryDtoA);
+        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.patch("/category/" + savedCategory.getId())
@@ -189,12 +192,12 @@ public class CategoryControllerIntegrationTests {
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
         testCategoryDtoA.setName("UPDATED");
-        String CategoryDtoJson = objectMapper.writeValueAsString(testCategoryDtoA);
+        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.patch("/categorys/" + savedCategory.getId())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(CategoryDtoJson))
+                        .content(categoryDtoJson))
                 .andExpect(
                         MockMvcResultMatchers.jsonPath("$.id").value(savedCategory.getId()))
                 .andExpect(

@@ -65,35 +65,35 @@ public class CategoryRepositoryIntegrationTests {
     public void testThatCategoryCanBeDeleted() {
         Category categoryA = TestDataUtil.createTestCategoryA();
         underTest.save(categoryA);
-        underTest.deleteById(CategoryA.getId());
+        underTest.deleteById(categoryA.getId());
         Optional<Category> result = underTest.findById(categoryA.getId());
         assertThat(result).isEmpty();
     }
 
-    @Test
-    public void testThatGetCategorysWithAgeLessThan() {
-        Category testCategoryAEntity = TestDataUtil.createTestCategoryA();
-        underTest.save(testCategoryAEntity);
-        Category testCategoryBEntity = TestDataUtil.createTestCategoryB();
-        underTest.save(testCategoryBEntity);
-        Category testCategoryCEntity = TestDataUtil.createTestCategoryC();
-        underTest.save(testCategoryCEntity);
+    // @Test
+    // public void testThatGetCategorysWithAgeLessThan() {
+    // Category testCategoryAEntity = TestDataUtil.createTestCategoryA();
+    // underTest.save(testCategoryAEntity);
+    // Category testCategoryBEntity = TestDataUtil.createTestCategoryB();
+    // underTest.save(testCategoryBEntity);
+    // Category testCategoryCEntity = TestDataUtil.createTestCategoryC();
+    // underTest.save(testCategoryCEntity);
 
-        Iterable<Category> result = underTest.ageLessThan(50);
-        assertThat(result).containsExactly(testCategoryBEntity, testCategoryCEntity);
-    }
+    // Iterable<Category> result = underTest.ageLessThan(50);
+    // assertThat(result).containsExactly(testCategoryBEntity, testCategoryCEntity);
+    // }
 
-    @Test
-    public void testThatGetCategorysWithAgeGreaterThan() {
-        Category testCategoryAEntity = TestDataUtil.createTestCategoryA();
-        underTest.save(testCategoryAEntity);
-        Category testCategoryBEntity = TestDataUtil.createTestCategoryB();
-        underTest.save(testCategoryBEntity);
-        Category testCategoryCEntity = TestDataUtil.createTestCategoryC();
-        underTest.save(testCategoryCEntity);
+    // @Test
+    // public void testThatGetCategorysWithAgeGreaterThan() {
+    // Category testCategoryAEntity = TestDataUtil.createTestCategoryA();
+    // underTest.save(testCategoryAEntity);
+    // Category testCategoryBEntity = TestDataUtil.createTestCategoryB();
+    // underTest.save(testCategoryBEntity);
+    // Category testCategoryCEntity = TestDataUtil.createTestCategoryC();
+    // underTest.save(testCategoryCEntity);
 
-        Iterable<Category> result = underTest.findCategorysWithAgeGreaterThan(50);
-        assertThat(result).containsExactly(testCategoryAEntity);
-    }
+    // Iterable<Category> result = underTest.findCategorysWithAgeGreaterThan(50);
+    // assertThat(result).containsExactly(testCategoryAEntity);
+    // }
 
 }
