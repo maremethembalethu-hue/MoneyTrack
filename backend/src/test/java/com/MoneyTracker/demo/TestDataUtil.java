@@ -48,10 +48,12 @@ public final class TestDataUtil {
                 .createdAt(LocalDateTime.now())
                 .build();
 
+        return transaction;
+
     }
 
     public static TransactionDto createTestTransactionDtoA(final Category category) {
-        Transaction transaction = Transaction.builder()
+        TransactionDto transactionDto = TransactionDto.builder()
                 .description("Monthly Salary")
                 .amount(25000.00)
                 .type("INCOME")
@@ -59,7 +61,7 @@ public final class TestDataUtil {
                 .transactionDate(LocalDate.of(2026, 12, 1))
                 .createdAt(LocalDateTime.now())
                 .build();
-
+        return transactionDto;
     }
 
     public static Transaction createTestTransactionB(final Category category) {
@@ -71,7 +73,7 @@ public final class TestDataUtil {
                 .transactionDate(LocalDate.of(2026, 12, 2))
                 .createdAt(LocalDateTime.now())
                 .build();
-
+        return transaction;
     }
 
     public static Transaction createTestTransactionC(final Category category) {
@@ -83,6 +85,7 @@ public final class TestDataUtil {
                 .transactionDate(LocalDate.of(2026, 12, 2))
                 .createdAt(LocalDateTime.now())
                 .build();
+        return transaction;
 
     }
 
