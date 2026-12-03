@@ -1,5 +1,5 @@
-DROP TABLE IF EXISTS "categories"
-DROP TABLE IF EXISTS "transactions"
+DROP TABLE IF EXISTS "transactions";
+DROP TABLE IF EXISTS "categories";
 
 
 CREATE TABLE IF NOT EXISTS "categories" (
@@ -8,11 +8,15 @@ CREATE TABLE IF NOT EXISTS "categories" (
 );
 
 CREATE TABLE IF NOT EXISTS "transactions" (
-    id                BIGSERIAL PRIMARY KEY,
-    description       VARCHAR(255)  NOT NULL,
-    amount            NUMERIC(12,2) NOT NULL CHECK (amount > 0),
-    type              VARCHAR(10)   NOT NULL CHECK (type IN ('INCOME','EXPENSE')),
-    transaction_date  DATE          NOT NULL,
-    category_id       BIGINT        NOT NULL REFERENCES categories(id),
-    created_at        TIMESTAMP     NOT NULL DEFAULT NOW()
+    id BIGSERIAL PRIMARY KEY,
+    description VARCHAR(255) NOT NULL,
+    amount DOUBLE PRECISION NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    category_id BIGINT NOT NULL,
+    transaction_date DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+
+    CONSTRAINT fk_transaction_category
+        FOREIGN KEY (category_id)
+        REFERENCES categories(id)
 );
