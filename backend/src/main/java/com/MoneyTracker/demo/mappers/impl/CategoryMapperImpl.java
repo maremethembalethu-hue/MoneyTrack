@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class CategoryMapperImpl implements Mapper<Category, CategoryDto> {
 
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
-    public CategoryMapperImpl(ModelMapper modelMapper) {
+    public CategoryMapperImpl(final ModelMapper modelMapper) {
         this.modelMapper = modelMapper;
     }
 

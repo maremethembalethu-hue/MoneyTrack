@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionMapperImpl implements Mapper<Transaction, TransactionDto> {
 
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
-    public TransactionMapperImpl(ModelMapper modelMapper) {
+    public TransactionMapperImpl(final ModelMapper modelMapper) {
         this.modelMapper = modelMapper;
     }
 
