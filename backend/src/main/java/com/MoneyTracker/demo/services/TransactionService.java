@@ -1,14 +1,19 @@
 package com.MoneyTracker.demo.services;
 
-import com.MoneyTracker.demo.domain.entities.Transactiona;
+import java.util.List;
+import java.util.Optional;
+
+import com.MoneyTracker.demo.domain.entities.Transaction;
 
 public interface TransactionService {
 
     List<Transaction> getAll();
 
-    Transaction getById(Long id);
+    Optional<Transaction> getById(Long id);
 
     Transaction create(Transaction transactiona);
+
+    boolean isExists(Long id);
 
     Transaction update(Long id, Transaction transactiona);
 

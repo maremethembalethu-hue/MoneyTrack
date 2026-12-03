@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 @RestController
 public class TransactionController {
@@ -42,15 +44,15 @@ public class TransactionController {
     public ResponseEntity<TransactionDto> getOne(@PathVariable("id") Long id) {
         Optional<Transaction> foundTransaction = transactionService.getById(id);
         return foundTransaction.map(transaction -> {
-            TransactionDto transactionDto = transactionMapper.mapTo(Transaction);
+            TransactionDto transactionDto = transactionMapper.mapTo(transaction);
             return new ResponseEntity<>(transactionDto, HttpStatus.OK);
         }).orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping(path = "/transaction")
-    public ResponseEntity<TransactionDto> create(@RequestBody TransactionDto transaction) {
-        Transaction transaction = transactionMapper.mapFrom(transaction);
-        Transaction savedTransaction = ttransactionService.create(transaction);
+    public ResponseEntity<TransactionDto> create(@RequestBody TransactionDto transactionDto) {
+        Transaction transaction = transactionMapper.mapFrom(transactionDto);
+        Transaction savedTransaction = transactionService.create(transaction);
         return new ResponseEntity<>(transactionMapper.mapTo(savedTransaction), HttpStatus.CREATED);
     }
 
@@ -65,7 +67,7 @@ public class TransactionController {
 
         transactionDto.setId(id);
         Transaction transaction = transactionMapper.mapFrom(transactionDto);
-        Transaction savedTransaction = TransactionService.save(transaction);
+        Transaction savedTransaction = transactionService.create(transaction);
         return new ResponseEntity<>(
                 transactionMapper.mapTo(savedTransaction),
                 HttpStatus.OK);

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 @RestController
 public class CategoryController {
@@ -47,8 +49,8 @@ public class CategoryController {
     }
 
     @PostMapping(path = "/category")
-    public ResponseEntity<CategoryDto> create(@RequestBody CategoryDto category) {
-        Category category = categoryMapper.mapFrom(category);
+    public ResponseEntity<CategoryDto> create(@RequestBody CategoryDto categoryDto) {
+        Category category = categoryMapper.mapFrom(categoryDto);
         Category savedCategory = categoryService.create(category);
         return new ResponseEntity<>(categoryMapper.mapTo(savedCategory), HttpStatus.CREATED);
     }
@@ -64,7 +66,7 @@ public class CategoryController {
 
         categoryDto.setId(id);
         Category category = categoryMapper.mapFrom(categoryDto);
-        Category savedCategory = categoryService.save(category);
+        Category savedCategory = categoryService.create(category);
         return new ResponseEntity<>(
                 categoryMapper.mapTo(savedCategory),
                 HttpStatus.OK);

@@ -106,6 +106,19 @@ public class TransactionDaoImpl implements TransactionDao {
     }
 
     @Override
+    public boolean existsById(Long id) {
+
+        String sql = "SELECT EXISTS (SELECT 1 FROM transactions WHERE id = ?)";
+
+        Boolean exists = jdbcTemplate.queryForObject(
+                sql,
+                Boolean.class,
+                id);
+
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Override
     public boolean deleteById(Long id) {
 
         return jdbcTemplate.update(

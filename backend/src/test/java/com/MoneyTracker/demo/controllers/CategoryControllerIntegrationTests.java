@@ -76,7 +76,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatListCategorysReturnsListOfCategorys() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.save(testCategoryA);
+        categoryService.create(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.get("/category")
@@ -90,7 +90,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatGetCategoryReturnsHttpStatus200WhenCategoryExist() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.save(testCategoryA);
+        categoryService.create(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.get("/category/" + testCategoryA.getId())
@@ -101,7 +101,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatGetCategoryReturnsCategoryWhenCategoryExist() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.save(testCategoryA);
+        categoryService.create(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.get("/category/" + testCategoryA.getId())
@@ -134,7 +134,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatFullUpdateCategoryReturnsHttpStatus4200WhenCategoryExists() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.save(testCategoryA);
+        Category savedCategory = categoryService.create(testCategoryA);
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
         String categoryDtoJson = objectMapper.writeValueAsString(testCategoryDtoA);
@@ -149,7 +149,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatFullUpdateUpdatesExistingCategory() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.save(testCategoryA);
+        Category savedCategory = categoryService.create(testCategoryA);
 
         Category categoryDto = TestDataUtil.createTestCategoryB();
         categoryDto.setId(savedCategory.getId());
@@ -169,7 +169,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatPartialUpdateExistingCategoryReturnsHttpStatus20Ok() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.save(testCategoryA);
+        Category savedCategory = categoryService.create(testCategoryA);
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
         testCategoryDtoA.setName("UPDATED");
@@ -185,7 +185,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatPartialUpdateExistingCategoryReturnsUpdatedCategory() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.save(testCategoryA);
+        Category savedCategory = categoryService.create(testCategoryA);
 
         CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
         testCategoryDtoA.setName("UPDATED");
@@ -212,7 +212,7 @@ public class CategoryControllerIntegrationTests {
     @Test
     public void testThatDeleteCategoryReturnsHttpStatus204ForExistingCategory() throws Exception {
         Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.save(testCategoryA);
+        Category savedCategory = categoryService.create(testCategoryA);
 
         mockMvc.perform(
                 MockMvcRequestBuilders.delete("/category/" + savedCategory.getId())

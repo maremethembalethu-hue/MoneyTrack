@@ -15,5 +15,7 @@ public interface CategoryDao {
 
     boolean update(Category category); // true if a row was changed
 
+    boolean existsById(Long id);
+
     boolean deleteById(Long id); // true if a row was deleted
 }

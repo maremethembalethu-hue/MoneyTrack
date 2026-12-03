@@ -54,6 +54,19 @@ public class CategoryDaoImpl implements CategoryDao {
     }
 
     @Override
+    public boolean existsById(Long id) {
+
+        String sql = "SELECT EXISTS (SELECT 1 FROM categories WHERE id = ?)";
+
+        Boolean exists = jdbcTemplate.queryForObject(
+                sql,
+                Boolean.class,
+                id);
+
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Override
     public boolean update(Category category) {
         int rows = jdbcTemplate.update(
                 "UPDATE categories SET name = ? WHERE id = ?",
