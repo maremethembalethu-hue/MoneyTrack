@@ -29,8 +29,8 @@ public class TransactionRepositoryIntegrationTests {
 
     @Test
     public void testThatTransactionCanBeCreatedAndRecalled() {
-        Category Category = TestDataUtil.createTestCategoryA();
-        Transaction transaction = TestDataUtil.createTestTransactionA(Category);
+        Category category = TestDataUtil.createTestCategoryA();
+        Transaction transaction = TestDataUtil.createTestTransactionA(category);
         underTest.save(transaction);
         Optional<Transaction> result = underTest.findById(transaction.categoryId());
         assertThat(result).isPresent();

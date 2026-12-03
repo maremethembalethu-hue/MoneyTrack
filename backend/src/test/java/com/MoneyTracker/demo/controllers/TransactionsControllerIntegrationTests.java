@@ -59,9 +59,9 @@ public class TransactionsControllerIntegrationTests {
                 Transaction savedTransaction = TransactionService.update(
                                 testTransactionA.getId(), testTransactionA);
 
-                TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                testTransactionA.setId(savedTransaction.getId());
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
+                TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
+                testTransactionDtoA.setId(savedTransaction.getId());
+                String TransactionJson = objectMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(MockMvcRequestBuilders.put("/transaction/" + savedTransaction.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -91,12 +91,12 @@ public class TransactionsControllerIntegrationTests {
                 Category category = TestDataUtil.createTestCategoryA();
                 Transaction testTransactionA = TestDataUtil.createTestTransactionA(category);
                 Transaction savedTransaction = TransactionService.createUpdateTransaction(
-                                testTransactionA.getIsbn(), testTransactionA);
+                                testTransactionA.getId(), testTransactionA);
 
-                TransactionDto testTransactionA = TestDataUtil.createTestTransactionDtoA(category);
-                testTransactionA.setId(savedTransaction.getId());
-                testTransactionA.setDescription("Going To The Movies");
-                String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
+                TransactionDto testTransactionDtoA = TestDataUtil.createTestTransactionDtoA(category);
+                testTransactionDtoA.setId(savedTransaction.getId());
+                testTransactionDtoA.setDescription("Going To The Movies");
+                String TransactionJson = objectMapper.writeValueAsString(testTransactionDtoA);
 
                 mockMvc.perform(
                                 MockMvcRequestBuilders.put("/transaction/" + savedTransaction.getId())
@@ -183,7 +183,7 @@ public class TransactionsControllerIntegrationTests {
                 String TransactionJson = objectMapper.writeValueAsString(testTransactionA);
 
                 mockMvc.perform(
-                                MockMvcRequestBuilders.patch("/transaction/" + testTransactionA.getIsbn())
+                                MockMvcRequestBuilders.patch("/transaction/" + testTransactionA.getId())
                                                 .contentType(MediaType.APPLICATION_JSON)
                                                 .content(TransactionJson))
                                 .andExpect(MockMvcResultMatchers.jsonPath("$.categoryId").value(category.getId()))
