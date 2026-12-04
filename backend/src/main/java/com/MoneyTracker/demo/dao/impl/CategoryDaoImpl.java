@@ -56,7 +56,7 @@ public class CategoryDaoImpl implements CategoryDao {
         jdbcTemplate.update(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement(
                     "INSERT INTO categories (name) VALUES (?)",
-                    Statement.RETURN_GENERATED_KEYS);
+                    new String[] { "id" });
             preparedStatement.setString(1, category.getName());
             return preparedStatement;
         }, keyHolder);

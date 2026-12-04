@@ -94,7 +94,7 @@ public class TransactionDaoImpl implements TransactionDao {
 
         }, keyHolder);
 
-        return keyHolder.getKey().longValue();
+        return ((Number) keyHolder.getKeys().get("id")).longValue();
     }
 
     @Override
