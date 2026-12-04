@@ -5,18 +5,14 @@ services:
   db:
     image: postgres:17
     container_name: postgres_db
-
     environment:
       POSTGRES_DB: studentdb
       POSTGRES_USER: studentuser
       POSTGRES_PASSWORD: studentpass
-
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U studentuser -d studentdb"]
       interval: 5s
@@ -28,17 +24,13 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-
     container_name: springboot_app
-
     ports:
       - "8080:8080"
-
     environment:
       DB_URL: jdbc:postgresql://db:5432/studentdb
       DB_USERNAME: studentuser
       DB_PASSWORD: studentpass
-
     depends_on:
       db:
         condition: service_healthy
@@ -49,14 +41,14 @@ services:
       retries: 12
       start_period: 30s
 
-  # 3) FRONTEND starts once the backend is healthy
+  # Frontend starts once the backend is healthy
   frontend:
     build: ./frontend
-    container_name: fintrack-frontend
+    container_name: moneytracker-frontend
     ports:
       - "3000:80"
     depends_on:
-      backend:
+      app:
         condition: service_healthy
 
 volumes:

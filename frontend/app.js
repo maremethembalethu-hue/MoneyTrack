@@ -1,5 +1,8 @@
 const API_URL = "/api";
 
+// category id -> category name, filled in by loadCategories()
+let categoryNames = {};
+
 //  Small helpers 
 
 // Shortcut: getElementById
@@ -41,6 +44,7 @@ async function callApi(path, method, body) {
     try {
       const data = await response.json();
       if (data.message) message = data.message;
+      else if (data.error) message = data.error + " (" + response.status + ")";
     } catch (e) {
       // reply wasn't JSON, keep the default message
     }
@@ -57,6 +61,13 @@ async function callApi(path, method, body) {
 async function loadCategories() {
   const categories = await callApi("/categories", "GET");
 
+  // Remember names so the transaction table can show them
+  categoryNames = {};
+  for (const category of categories) {
+    categoryNames[category.id] = category.name;
+  }
+
+  // 1) Fill the category list
   // 1) Fill the category list
   const list = el("categoryList");
   list.innerHTML = "";
@@ -117,7 +128,7 @@ async function loadTransactions() {
     const row = document.createElement("tr");
 
     // Plain text columns: date, description, category, type
-    const columns = [t.date, t.description, t.categoryName, t.type];
+    const columns = [t.transactionDate, t.description, categoryNames[t.categoryId], t.type];
     for (const value of columns) {
       const cell = document.createElement("td");
       cell.textContent = value;
@@ -152,7 +163,7 @@ async function addTransaction(event) {
       description: el("tDescription").value,
       amount: Number(el("tAmount").value),
       type: el("tType").value,
-      date: el("tDate").value,
+      transactionDate: el("tDate").value,
       categoryId: Number(el("tCategory").value),
     };
     await callApi("/transactions", "POST", newTransaction);
@@ -178,15 +189,21 @@ async function loadSummary() {
   const monthValue = el("summaryMonth").value; // looks like "2026-12"
   if (!monthValue) return;
 
-  const parts = monthValue.split("-");
-  const year = parts[0];
-  const month = Number(parts[1]); // "08" becomes 8
+    // The backend has no summary endpoint, so we add the numbers up here.
+  const transactions = await callApi("/transactions", "GET");
 
-  const summary = await callApi("/summary?year=" + year + "&month=" + month, "GET");
+  let income = 0;
+  let expenses = 0;
+  for (const t of transactions) {
+    // transactionDate looks like "2026-12-04", monthValue like "2026-12"
+    if (!t.transactionDate || !t.transactionDate.startsWith(monthValue)) continue;
+    if (t.type === "INCOME") income += t.amount;
+    else expenses += t.amount;
+  }
 
-  el("sumIncome").textContent = formatMoney(summary.totalIncome);
-  el("sumExpenses").textContent = formatMoney(summary.totalExpenses);
-  el("sumBalance").textContent = formatMoney(summary.netBalance);
+  el("sumIncome").textContent = formatMoney(income);
+  el("sumExpenses").textContent = formatMoney(expenses);
+  el("sumBalance").textContent = formatMoney(income - expenses);
 }
 
 async function onSummaryClick() {
