@@ -4,6 +4,9 @@ import com.MoneyTracker.demo.dao.CategoryDao;
 import com.MoneyTracker.demo.domain.entities.Category;
 
 import java.sql.ResultSet;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -48,8 +51,15 @@ public class CategoryDaoImpl implements CategoryDao {
 
     @Override
     public Long save(Category category) {
+
         KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcTemplate.update("INSERT INTO categories (?) VALUES (?)", category.getName(), keyHolder);
+        jdbcTemplate.update(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                    "INSERT INTO categories (name) VALUES (?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            preparedStatement.setString(1, category.getName());
+            return preparedStatement;
+        }, keyHolder);
         return keyHolder.getKey().longValue();
     }
 

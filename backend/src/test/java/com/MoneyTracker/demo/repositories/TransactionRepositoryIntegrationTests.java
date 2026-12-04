@@ -1,86 +1,104 @@
 package com.MoneyTracker.demo.repositories;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.MoneyTracker.demo.TestDataUtil;
+import com.MoneyTracker.demo.dao.CategoryDao;
+import com.MoneyTracker.demo.dao.TransactionDao;
 import com.MoneyTracker.demo.domain.entities.Category;
 import com.MoneyTracker.demo.domain.entities.Transaction;
-import com.MoneyTracker.demo.dao.TransactionDao;
+
+import java.util.List;
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
-@ExtendWith(SpringExtension.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 public class TransactionRepositoryIntegrationTests {
 
-    private TransactionDao underTest;
+    private final TransactionDao underTest;
+    private final CategoryDao categoryDao;
 
     @Autowired
-    public TransactionRepositoryIntegrationTests(TransactionDao underTest) {
+    public TransactionRepositoryIntegrationTests(TransactionDao underTest, CategoryDao categoryDao) {
         this.underTest = underTest;
+        this.categoryDao = categoryDao;
+    }
+
+    // A transaction points at a category row, so the category must be saved first.
+    // dao.save() returns the generated id but does not put it on the object,
+    // so we copy it back with setId().
+    private Category saveCategory() {
+        Category category = TestDataUtil.createTestCategoryA();
+        category.setId(categoryDao.save(category));
+        return category;
+    }
+
+    private Transaction saveTransaction(Transaction transaction) {
+        transaction.setId(underTest.save(transaction));
+        return transaction;
     }
 
     @Test
     public void testThatTransactionCanBeCreatedAndRecalled() {
-        Category category = TestDataUtil.createTestCategoryA();
-        Transaction transaction = TestDataUtil.createTestTransactionA(category);
-        underTest.save(transaction);
-        Optional<Transaction> result = underTest.findById(transaction.getCategoryId());
+        Category category = saveCategory();
+        Transaction transaction = saveTransaction(TestDataUtil.createTestTransactionA(category));
+
+        Optional<Transaction> result = underTest.findById(transaction.getId());
+
         assertThat(result).isPresent();
-        assertThat(result.get()).isEqualTo(transaction);
+        // createdAt is filled in by the database, so it never matches the test object
+        assertThat(result.get())
+                .usingRecursiveComparison()
+                .ignoringFields("createdAt")
+                .isEqualTo(transaction);
     }
 
     @Test
     public void testThatMultipleTransactionCanBeCreatedAndRecalled() {
-        Category category = TestDataUtil.createTestCategoryA();
+        Category category = saveCategory();
+        Transaction transactionA = saveTransaction(TestDataUtil.createTestTransactionA(category));
+        Transaction transactionB = saveTransaction(TestDataUtil.createTestTransactionB(category));
+        Transaction transactionC = saveTransaction(TestDataUtil.createTestTransactionC(category));
 
-        Transaction transactionA = TestDataUtil.createTestTransactionA(category);
-        underTest.save(transactionA);
+        List<Transaction> result = underTest.findAll(); // ordered by id
 
-        Transaction transactionB = TestDataUtil.createTestTransactionB(category);
-        underTest.save(transactionB);
-
-        Transaction transactionC = TestDataUtil.createTestTransactionC(category);
-        underTest.save(transactionC);
-
-        Iterable<Transaction> result = underTest.findAll();
         assertThat(result)
                 .hasSize(3)
+                .usingRecursiveFieldByFieldElementComparatorIgnoringFields("createdAt")
                 .containsExactly(transactionA, transactionB, transactionC);
     }
 
     @Test
     public void testThatTransactionCanBeUpdated() {
-        Category category = TestDataUtil.createTestCategoryA();
+        Category category = saveCategory();
+        Transaction transaction = saveTransaction(TestDataUtil.createTestTransactionA(category));
 
-        Transaction transactionA = TestDataUtil.createTestTransactionA(category);
-        underTest.save(transactionA);
+        transaction.setDescription("Going To The Movies");
+        boolean updated = underTest.update(transaction); // update(), not save(): save() would insert a new row
 
-        transactionA.setDescription("Going To The Movies");
-        underTest.save(transactionA);
+        Optional<Transaction> result = underTest.findById(transaction.getId());
 
-        Optional<Transaction> result = underTest.findById(transactionA.getCategoryId());
+        assertThat(updated).isTrue();
         assertThat(result).isPresent();
-        assertThat(result.get()).isEqualTo(transactionA);
+        assertThat(result.get())
+                .usingRecursiveComparison()
+                .ignoringFields("createdAt")
+                .isEqualTo(transaction);
     }
 
     @Test
     public void testThatTransactionCanBeDeleted() {
-        Category category = TestDataUtil.createTestCategoryA();
+        Category category = saveCategory();
+        Transaction transaction = saveTransaction(TestDataUtil.createTestTransactionA(category));
 
-        Transaction transactionA = TestDataUtil.createTestTransactionA(category);
-        underTest.save(transactionA);
+        boolean deleted = underTest.deleteById(transaction.getId());
 
-        underTest.deleteById(transactionA.getCategoryId());
-
-        Optional<Transaction> result = underTest.findById(transactionA.getCategoryId());
-        assertThat(result).isEmpty();
+        assertThat(deleted).isTrue();
+        assertThat(underTest.findById(transaction.getId())).isEmpty();
     }
 }

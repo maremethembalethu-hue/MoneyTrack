@@ -1,5 +1,13 @@
 package com.MoneyTracker.demo.controllers;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.MoneyTracker.demo.TestDataUtil;
 import com.MoneyTracker.demo.domain.dto.CategoryDto;
 import com.MoneyTracker.demo.domain.entities.Category;
@@ -8,218 +16,188 @@ import com.MoneyTracker.demo.services.CategoryService;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 @SpringBootTest
-@ExtendWith(SpringExtension.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @AutoConfigureMockMvc
 public class CategoryControllerIntegrationTests {
 
-    private CategoryService categoryService;
+        private final CategoryService categoryService;
+        private final MockMvc mockMvc;
+        private final JsonMapper jsonMapper = new JsonMapper();
 
-    private MockMvc mockMvc;
+        @Autowired
+        public CategoryControllerIntegrationTests(MockMvc mockMvc, CategoryService categoryService) {
+                this.mockMvc = mockMvc;
+                this.categoryService = categoryService;
+        }
 
-    private JsonMapper jsonMapper;
+        // Saves category A and returns the saved copy (the one with a real id).
+        private Category saveCategoryA() {
+                return categoryService.create(TestDataUtil.createTestCategoryA());
+        }
 
-    @Autowired
-    public CategoryControllerIntegrationTests(MockMvc mockMvc, CategoryService categoryService) {
-        this.mockMvc = mockMvc;
-        this.categoryService = categoryService;
-        this.jsonMapper = new JsonMapper();
-    }
+        // Create
 
-    @Test
-    public void testThatCreateCategorySuccessfullyReturnsHttp201Created() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        String categoryJson = jsonMapper.writeValueAsString(testCategoryA);
+        @Test
+        public void testThatCreateCategoryReturnsHttp201Created() throws Exception {
+                String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.post("/category")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryJson))
-                .andExpect(
-                        MockMvcResultMatchers.status().isCreated());
-    }
+                mockMvc.perform(post("/categories")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isCreated());
+        }
 
-    @Test
-    public void testThatCreateCategorySuccessfullyReturnsSavedCategory() throws Exception {
-        CategoryDto testCategoryA = TestDataUtil.createTestCategoryDtoA();
-        String categoryJson = jsonMapper.writeValueAsString(testCategoryA);
+        @Test
+        public void testThatCreateCategoryReturnsSavedCategory() throws Exception {
+                String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.post("/category")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryJson))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.id").isNumber())
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value("Food"));
-    }
+                mockMvc.perform(post("/categories")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(jsonPath("$.id").isNumber())
+                                .andExpect(jsonPath("$.name").value("Food"));
+        }
 
-    @Test
-    public void testThatListCategorysReturnsHttpStatus200() throws Exception {
-        mockMvc.perform(
-                MockMvcRequestBuilders.get("/category")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.status().isOk());
-    }
+        // List
 
-    @Test
-    public void testThatListCategorysReturnsListOfCategorys() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.create(testCategoryA);
+        @Test
+        public void testThatListCategoriesReturnsHttpStatus200() throws Exception {
+                mockMvc.perform(get("/categories")
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isOk());
+        }
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.get("/category")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.id").isNumber())
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value("Food"));
-    }
+        @Test
+        public void testThatListCategoriesReturnsListOfCategories() throws Exception {
+                saveCategoryA();
 
-    @Test
-    public void testThatGetCategoryReturnsHttpStatus200WhenCategoryExist() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.create(testCategoryA);
+                // The response is a JSON array, so we look at element [0]
+                mockMvc.perform(get("/categories")
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(jsonPath("$[0].id").isNumber())
+                                .andExpect(jsonPath("$[0].name").value("Food"));
+        }
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.get("/category/" + testCategoryA.getId())
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.status().isOk());
-    }
+        // Get one
 
-    @Test
-    public void testThatGetCategoryReturnsCategoryWhenCategoryExist() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        categoryService.create(testCategoryA);
+        @Test
+        public void testThatGetCategoryReturnsHttpStatus200WhenCategoryExists() throws Exception {
+                Category saved = saveCategoryA();
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.get("/category/" + testCategoryA.getId())
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.id").value(1))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value("Food"));
-    }
+                mockMvc.perform(get("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isOk());
+        }
 
-    @Test
-    public void testThatGetCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
-        mockMvc.perform(
-                MockMvcRequestBuilders.get("/category/" + 99)
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
-    }
+        @Test
+        public void testThatGetCategoryReturnsCategoryWhenCategoryExists() throws Exception {
+                Category saved = saveCategoryA();
 
-    @Test
-    public void testThatFullUpdateCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
-        CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
-        mockMvc.perform(
-                MockMvcRequestBuilders.put("/category/" + 99)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryDtoJson))
-                .andExpect(MockMvcResultMatchers.status().isNotFound());
-    }
+                mockMvc.perform(get("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(jsonPath("$.id").value(saved.getId()))
+                                .andExpect(jsonPath("$.name").value("Food"));
+        }
 
-    @Test
-    public void testThatFullUpdateCategoryReturnsHttpStatus4200WhenCategoryExists() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.create(testCategoryA);
+        @Test
+        public void testThatGetCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
+                mockMvc.perform(get("/categories/99")
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isNotFound());
+        }
 
-        CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
+        // Full update (PUT)
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.put("/category/" + savedCategory.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryDtoJson))
-                .andExpect(MockMvcResultMatchers.status().isOk());
-    }
+        @Test
+        public void testThatFullUpdateCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
+                String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-    @Test
-    public void testThatFullUpdateUpdatesExistingCategory() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.create(testCategoryA);
+                mockMvc.perform(put("/categories/99")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isNotFound());
+        }
 
-        Category categoryDto = TestDataUtil.createTestCategoryB();
-        categoryDto.setId(savedCategory.getId());
+        @Test
+        public void testThatFullUpdateCategoryReturnsHttpStatus200WhenCategoryExists() throws Exception {
+                Category saved = saveCategoryA();
+                String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-        String categoryDtoUpdateJson = jsonMapper.writeValueAsString(categoryDto);
+                mockMvc.perform(put("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isOk());
+        }
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.put("/category/" + savedCategory.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryDtoUpdateJson))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.id").value(savedCategory.getId()))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value(categoryDto.getName()));
-    }
+        @Test
+        public void testThatFullUpdateUpdatesExistingCategory() throws Exception {
+                Category saved = saveCategoryA();
 
-    @Test
-    public void testThatPartialUpdateExistingCategoryReturnsHttpStatus20Ok() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.create(testCategoryA);
+                Category categoryB = TestDataUtil.createTestCategoryB();
+                categoryB.setId(saved.getId());
+                String json = jsonMapper.writeValueAsString(categoryB);
 
-        CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        testCategoryDtoA.setName("UPDATED");
-        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
+                mockMvc.perform(put("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(jsonPath("$.id").value(saved.getId()))
+                                .andExpect(jsonPath("$.name").value(categoryB.getName()));
+        }
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.patch("/category/" + savedCategory.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryDtoJson))
-                .andExpect(MockMvcResultMatchers.status().isOk());
-    }
+        // Partial update (PATCH)
 
-    @Test
-    public void testThatPartialUpdateExistingCategoryReturnsUpdatedCategory() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.create(testCategoryA);
+        @Test
+        public void testThatPartialUpdateCategoryReturnsHttpStatus200() throws Exception {
+                Category saved = saveCategoryA();
 
-        CategoryDto testCategoryDtoA = TestDataUtil.createTestCategoryDtoA();
-        testCategoryDtoA.setName("UPDATED");
-        String categoryDtoJson = jsonMapper.writeValueAsString(testCategoryDtoA);
+                CategoryDto dto = TestDataUtil.createTestCategoryDtoA();
+                dto.setName("UPDATED");
+                String json = jsonMapper.writeValueAsString(dto);
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.patch("/categorys/" + savedCategory.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(categoryDtoJson))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.id").value(savedCategory.getId()))
-                .andExpect(
-                        MockMvcResultMatchers.jsonPath("$.name").value("UPDATED"));
-    }
+                mockMvc.perform(patch("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(status().isOk());
+        }
 
-    @Test
-    public void testThatDeleteCategoryReturnsHttpStatus204ForNonExistingCategory() throws Exception {
-        mockMvc.perform(
-                MockMvcRequestBuilders.delete("/category/999")
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.status().isNoContent());
-    }
+        @Test
+        public void testThatPartialUpdateCategoryReturnsUpdatedCategory() throws Exception {
+                Category saved = saveCategoryA();
 
-    @Test
-    public void testThatDeleteCategoryReturnsHttpStatus204ForExistingCategory() throws Exception {
-        Category testCategoryA = TestDataUtil.createTestCategoryA();
-        Category savedCategory = categoryService.create(testCategoryA);
+                CategoryDto dto = TestDataUtil.createTestCategoryDtoA();
+                dto.setName("UPDATED");
+                String json = jsonMapper.writeValueAsString(dto);
 
-        mockMvc.perform(
-                MockMvcRequestBuilders.delete("/category/" + savedCategory.getId())
-                        .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.status().isNoContent());
-    }
+                mockMvc.perform(patch("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json))
+                                .andExpect(jsonPath("$.id").value(saved.getId()))
+                                .andExpect(jsonPath("$.name").value("UPDATED"));
+        }
+
+        // Delete
+
+        @Test
+        public void testThatDeleteCategoryReturnsHttpStatus204ForNonExistingCategory() throws Exception {
+                mockMvc.perform(delete("/categories/999")
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isNoContent());
+        }
+
+        @Test
+        public void testThatDeleteCategoryReturnsHttpStatus204ForExistingCategory() throws Exception {
+                Category saved = saveCategoryA();
+
+                mockMvc.perform(delete("/categories/" + saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isNoContent());
+        }
 }
