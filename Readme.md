@@ -66,16 +66,11 @@ Authentication is intentionally out of scope for this version, so the focus stay
 | **RowMapper** | Converts one database row into a model object |
 | **DTO Mapper** | Converts between request/response DTOs and internal models, so the API shape is independent of the table shape |
 | **Exception handler** | One `@RestControllerAdvice` turns exceptions into consistent JSON errors |
-
+```
 ### Start-up order (Docker Compose)
 
-```
-db (PostgreSQL)  ──healthy──▶  backend (Spring Boot)  ──healthy──▶  frontend (nginx)
-```
 
 Each service defines a `healthcheck`, and `depends_on` uses `condition: service_healthy`. The backend never starts before the database accepts connections, and the frontend never starts before the API is up.
-
----
 
 ## Database design
 
