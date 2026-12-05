@@ -1,4 +1,4 @@
-package com.MoneyTracker.demo.exception;
+package com.MoneyTracker.demo.exceptions;
 
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) {
