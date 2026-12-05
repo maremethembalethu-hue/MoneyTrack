@@ -8,6 +8,7 @@ import com.MoneyTracker.demo.services.TransactionService;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -48,7 +49,7 @@ public class TransactionController {
     }
 
     @PostMapping
-    public ResponseEntity<TransactionDto> create(@RequestBody TransactionDto transactionDto) {
+    public ResponseEntity<TransactionDto> create(@Valid @RequestBody TransactionDto transactionDto) {
         Transaction transaction = transactionMapper.mapFrom(transactionDto);
         Transaction savedTransaction = transactionService.create(transaction);
         return new ResponseEntity<>(transactionMapper.mapTo(savedTransaction), HttpStatus.CREATED);

@@ -86,7 +86,7 @@ public class TransactionDaoImpl implements TransactionDao {
             ps.setString(1, transaction.getDescription());
             ps.setDouble(2, transaction.getAmount());
             ps.setString(3, transaction.getType());
-            ps.setDate(4, java.sql.Date.valueOf(transaction.getTransactionDate()));
+            ps.setObject(4, transaction.getTransactionDate());
             ps.setLong(5, transaction.getCategoryId());
             ps.setTimestamp(6, Timestamp.valueOf(createdAt));
 
