@@ -89,4 +89,22 @@ public class CategoryDaoImpl implements CategoryDao {
         return jdbcTemplate.update("DELETE FROM categories WHERE id = ?", id) > 0;
     }
 
+    @Override
+    public boolean existsByName(String name, Long excludeId) {
+        Boolean exists = jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM categories WHERE LOWER(name) = LOWER(?) AND id <> ?)",
+                Boolean.class,
+                name, excludeId == null ? -1L : excludeId);
+        return Boolean.TRUE.equals(exists);
+    }
+
+    @Override
+    public long countTransactions(Long categoryId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM transactions WHERE category_id = ?",
+                Long.class,
+                categoryId);
+        return count == null ? 0 : count;
+    }
+
 }

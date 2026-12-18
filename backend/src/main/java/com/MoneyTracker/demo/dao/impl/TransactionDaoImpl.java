@@ -4,11 +4,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import com.MoneyTracker.demo.dao.TransactionDao;
+import com.MoneyTracker.demo.domain.entities.Summary;
 import com.MoneyTracker.demo.domain.entities.Transaction;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -50,6 +53,51 @@ public class TransactionDaoImpl implements TransactionDao {
                 "SELECT id, description, amount, type, transaction_date, category_id, created_at " +
                         "FROM transactions ORDER BY id",
                 new TransactionRowMapper());
+    }
+
+    @Override
+    public List<Transaction> findAll(String type, Long categoryId, LocalDate from, LocalDate to) {
+
+        // Only the STRUCTURE of the query is built here; every VALUE stays a ? parameter.
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, description, amount, type, transaction_date, category_id, created_at " +
+                        "FROM transactions WHERE 1 = 1");
+        List<Object> params = new ArrayList<>();
+
+        if (type != null) {
+            sql.append(" AND type = ?");
+            params.add(type);
+        }
+        if (categoryId != null) {
+            sql.append(" AND category_id = ?");
+            params.add(categoryId);
+        }
+        if (from != null) {
+            sql.append(" AND transaction_date >= ?");
+            params.add(java.sql.Date.valueOf(from));
+        }
+        if (to != null) {
+            sql.append(" AND transaction_date <= ?");
+            params.add(java.sql.Date.valueOf(to));
+        }
+        sql.append(" ORDER BY transaction_date DESC, id DESC");
+
+        return jdbcTemplate.query(sql.toString(), new TransactionRowMapper(), params.toArray());
+    }
+
+    @Override
+    public Summary summarize(LocalDate fromInclusive, LocalDate toExclusive) {
+
+        String sql = "SELECT " +
+                "COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS income, " +
+                "COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expenses " +
+                "FROM transactions WHERE transaction_date >= ? AND transaction_date < ?";
+
+        return jdbcTemplate.queryForObject(
+                sql,
+                (rs, rowNum) -> new Summary(rs.getDouble("income"), rs.getDouble("expenses")),
+                java.sql.Date.valueOf(fromInclusive),
+                java.sql.Date.valueOf(toExclusive));
     }
 
     @Override

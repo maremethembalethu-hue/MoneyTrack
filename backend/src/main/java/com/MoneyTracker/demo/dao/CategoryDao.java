@@ -18,4 +18,9 @@ public interface CategoryDao {
     boolean existsById(Long id);
 
     boolean deleteById(Long id); // true if a row was deleted
+
+    /** Case-insensitive name check. excludeId (may be null) is ignored, so a rename to the same name is fine. */
+    boolean existsByName(String name, Long excludeId);
+
+    long countTransactions(Long categoryId); // how many transactions use this category
 }
