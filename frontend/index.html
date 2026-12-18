@@ -3,60 +3,210 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>MoneyTracker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💰%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><h1>MoneyTracker</h1><p>Personal finance tracker</p></header>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/dashboard" aria-label="MoneyTracker home">
+        <span class="brand-mark" aria-hidden="true">R</span>
+        <span>MoneyTracker</span>
+      </a>
+
+      <nav class="nav" aria-label="Main">
+        <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+        <a href="#/transactions" data-nav="transactions">Transactions</a>
+        <a href="#/categories" data-nav="categories">Categories</a>
+      </nav>
+
+      <button id="addBtn" class="btn primary" type="button">+ <span class="hide-sm">Add transaction</span></button>
+    </div>
+  </header>
 
   <main>
-    <p id="message" class="message" hidden></p>
+    <!-- Shown when the backend can't be reached -->
+    <div id="banner" class="banner" role="alert" hidden>
+      <span id="bannerText"></span>
+      <button id="retryBtn" class="btn small" type="button">Try again</button>
+    </div>
 
-    <section class="card">
-      <h2>Monthly summary</h2>
-      <input type="month" id="summaryMonth">
-      <button id="summaryBtn">Show</button>
-      <div class="summary">
-        <div><span>Income</span><strong id="sumIncome">-</strong></div>
-        <div><span>Expenses</span><strong id="sumExpenses">-</strong></div>
-        <div><span>Balance</span><strong id="sumBalance">-</strong></div>
+    <!-- ================= DASHBOARD ================= -->
+    <section id="view-dashboard" class="view" aria-labelledby="h-dashboard">
+      <div class="view-head">
+        <h1 id="h-dashboard">Dashboard</h1>
+        <div class="month-picker" role="group" aria-label="Choose month">
+          <button id="prevMonth" class="btn icon" type="button" aria-label="Previous month">‹</button>
+          <strong id="monthLabel" aria-live="polite"></strong>
+          <button id="nextMonth" class="btn icon" type="button" aria-label="Next month">›</button>
+          <button id="thisMonth" class="btn small ghost" type="button">This month</button>
+        </div>
+      </div>
+
+      <div id="welcome" class="card welcome" hidden>
+        <h2>Welcome 👋</h2>
+        <p>Let's get you started in two steps: create a few categories, then add your first transaction.</p>
+        <div class="row">
+          <button id="starterBtn" class="btn primary" type="button">Add starter categories</button>
+          <a class="btn ghost" href="#/categories">I'll create my own</a>
+        </div>
+      </div>
+
+      <div class="stats">
+        <article class="stat income"><span>Income</span><strong id="sumIncome">–</strong></article>
+        <article class="stat expense"><span>Expenses</span><strong id="sumExpenses">–</strong></article>
+        <article class="stat balance"><span>Balance</span><strong id="sumBalance">–</strong></article>
+      </div>
+
+      <div class="two-col">
+        <section class="card">
+          <h2>Spending by category</h2>
+          <div id="breakdown"></div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Recent activity</h2>
+            <a href="#/transactions">View all</a>
+          </div>
+          <ul id="recent" class="plain-list"></ul>
+        </section>
       </div>
     </section>
 
-    <section class="card">
-      <h2>Categories</h2>
-      <form id="categoryForm">
-        <input id="categoryName" placeholder="e.g. Food" required maxlength="100">
-        <button type="submit">Add</button>
+    <!-- ================= TRANSACTIONS ================= -->
+    <section id="view-transactions" class="view" aria-labelledby="h-transactions" hidden>
+      <div class="view-head">
+        <h1 id="h-transactions">Transactions</h1>
+      </div>
+
+      <form id="filters" class="card filters" autocomplete="off">
+        <label>Type
+          <select id="fType">
+            <option value="">All</option>
+            <option value="EXPENSE">Expenses</option>
+            <option value="INCOME">Income</option>
+          </select>
+        </label>
+        <label>Category
+          <select id="fCategory"></select>
+        </label>
+        <label>From
+          <input id="fFrom" type="date">
+        </label>
+        <label>To
+          <input id="fTo" type="date">
+        </label>
+        <label class="grow">Search
+          <input id="fSearch" type="search" placeholder="Search description…">
+        </label>
+        <button id="clearFilters" class="btn ghost" type="button">Clear</button>
       </form>
-      <ul id="categoryList"></ul>
+
+      <section class="card">
+        <p id="listSummary" class="muted list-summary" aria-live="polite"></p>
+
+        <div class="table-wrap">
+          <table id="txTable">
+            <thead>
+              <tr>
+                <th>Date</th><th>Description</th><th>Category</th><th>Type</th>
+                <th class="num">Amount</th><th><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+
+        <div id="txEmpty" class="empty" hidden>
+          <p><strong>No transactions found</strong></p>
+          <p class="muted" id="txEmptyHint"></p>
+        </div>
+      </section>
     </section>
 
-    <section class="card">
-      <h2>Add transaction</h2>
-      <form id="transactionForm" class="grid">
-        <input id="tDescription" placeholder="Description" required maxlength="255">
-        <input id="tAmount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
-        <select id="tType">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
-        </select>
-        <input id="tDate" type="date" required>
-        <select id="tCategory" required></select>
-        <button type="submit">Save</button>
-      </form>
-    </section>
+    <!-- ================= CATEGORIES ================= -->
+    <section id="view-categories" class="view" aria-labelledby="h-categories" hidden>
+      <div class="view-head">
+        <h1 id="h-categories">Categories</h1>
+      </div>
 
-    <section class="card">
-      <h2>Transactions</h2>
-      <table>
-        <thead>
-          <tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th></th></tr>
-        </thead>
-        <tbody id="transactionBody"></tbody>
-      </table>
+      <section class="card">
+        <form id="categoryForm" class="inline-form">
+          <label class="sr-only" for="categoryName">New category name</label>
+          <input id="categoryName" placeholder="New category, e.g. Groceries" required maxlength="100">
+          <button class="btn primary" type="submit">Add category</button>
+        </form>
+
+        <ul id="categoryList" class="plain-list cat-list"></ul>
+        <div id="catEmpty" class="empty" hidden>
+          <p><strong>No categories yet</strong></p>
+          <p class="muted">Add your own above, or start with a ready-made set.</p>
+          <button id="starterBtn2" class="btn" type="button">Add starter categories</button>
+        </div>
+      </section>
     </section>
   </main>
+
+  <!-- ================= ADD / EDIT TRANSACTION ================= -->
+  <dialog id="txDialog" aria-labelledby="txDialogTitle">
+    <form id="transactionForm" method="dialog" novalidate>
+      <div class="dialog-head">
+        <h2 id="txDialogTitle">Add transaction</h2>
+        <button class="btn icon ghost" type="button" data-close aria-label="Close">✕</button>
+      </div>
+
+      <div class="segmented" role="radiogroup" aria-label="Transaction type">
+        <input type="radio" name="tType" id="typeExpense" value="EXPENSE" checked>
+        <label for="typeExpense">Expense</label>
+        <input type="radio" name="tType" id="typeIncome" value="INCOME">
+        <label for="typeIncome">Income</label>
+      </div>
+
+      <label>Amount (R)
+        <input id="tAmount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+      </label>
+
+      <label>Description
+        <input id="tDescription" maxlength="255" placeholder="e.g. Groceries at Checkers" required>
+      </label>
+
+      <div class="two-fields">
+        <label>Date
+          <input id="tDate" type="date" required>
+        </label>
+        <label>Category
+          <select id="tCategory" required></select>
+        </label>
+      </div>
+
+      <p id="noCategoryHint" class="hint" hidden>
+        You need a category first. <a href="#/categories" data-close-link>Create one</a>.
+      </p>
+      <p id="formError" class="form-error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button id="saveTx" class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= CONFIRM ================= -->
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmText" class="muted"></p>
+      <div class="dialog-actions">
+        <button class="btn ghost" value="cancel">Cancel</button>
+        <button class="btn danger" value="ok" id="confirmOk">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
