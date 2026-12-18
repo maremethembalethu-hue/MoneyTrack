@@ -42,11 +42,12 @@ Authentication is intentionally out of scope for this version, so the focus stay
 
 | Area | Technology |
 |---|---|
-| Language | Java 25 |
+| Language | Java 21 |
 | Framework | Spring Boot 4.2 (Spring Web, Spring JDBC, Bean Validation) |
 | Data access | `JdbcTemplate`, DAO pattern, `RowMapper` |
 | Database | PostgreSQL 16 |
 | JSON | Jackson (JSON ⇄ DTO conversion, `java.time` support) |
+| Mapping | ModelMapper (entity ⇄ DTO) |
 | Build | Maven |
 | Testing | JUnit 5, Spring Boot Test, H2 in-memory database |
 | Containers | Docker, Docker Compose, multi-stage builds |
@@ -57,6 +58,10 @@ Authentication is intentionally out of scope for this version, so the focus stay
 
 ## Architecture
 
+```
+Browser ──▶ nginx (:3000) ──/api──▶ Spring Boot (:8080) ──JdbcTemplate──▶ PostgreSQL
+              static files          Controller → Service → DAO
+```
 
 | Layer | Responsibility |
 |---|---|
@@ -69,21 +74,23 @@ Authentication is intentionally out of scope for this version, so the focus stay
 
 ### Start-up order (Docker Compose)
 
-
-Each service defines a `healthcheck`, and `depends_on` uses `condition: service_healthy`. The backend never starts before the database accepts connections, and the frontend never starts before the API is up.
+`db` → `backend` → `frontend`. Each service defines a `healthcheck`, and `depends_on` uses `condition: service_healthy`. The backend never starts before the database accepts connections, and the frontend never starts before the API is up.
 
 ## Database design
 
+```
+categories (id PK, name UNIQUE)  ◀──  transactions (id PK, description, amount, type, category_id FK, transaction_date, created_at)
+```
 
-- **Money is stored as `NUMERIC(12,2)` and handled as `BigDecimal`**, never as `float` or `double`, to avoid rounding errors.
+- **Money is stored as `NUMERIC(12,2)`** in the database, so the stored value is always exact. The Java layer currently reads it as `Double`; the monthly summary is rounded to 2 decimals with `BigDecimal` before it is returned. Moving the whole model to `BigDecimal` is on the [roadmap](#roadmap).
 - Database-level constraints back up the API validation: `CHECK (amount > 0)`, `CHECK (type IN ('INCOME','EXPENSE'))`, `UNIQUE` category names and a `FOREIGN KEY` from transactions to categories.
-- The schema is created by `schema.sql` on start-up (`CREATE TABLE IF NOT EXISTS`, so it is safe to re-run).
+- The schema is created by `schema.sql` on start-up (`CREATE TABLE IF NOT EXISTS`, nothing is dropped, so it is safe to re-run and your data survives restarts).
 
 ---
 
 ## API reference
 
-Base URL: `http://localhost:8080/api` (or `http://localhost:3000/api` through the nginx proxy)
+Base URL: `http://localhost:8080/api` (or `http://localhost:3000/api` through the nginx proxy). Every endpoint lives under `/api`.
 
 ### Categories
 
@@ -92,8 +99,8 @@ Base URL: `http://localhost:8080/api` (or `http://localhost:3000/api` through th
 | `GET` | `/categories` | List all categories | `200` |
 | `GET` | `/categories/{id}` | Get one category | `200` |
 | `POST` | `/categories` | Create a category | `201` |
-| `PUT` | `/categories/{id}` | Rename a category | `200` |
-| `DELETE` | `/categories/{id}` | Delete a category | `204` |
+| `PUT` / `PATCH` | `/categories/{id}` | Rename a category | `200` |
+| `DELETE` | `/categories/{id}` | Delete a category (`409` if it still has transactions) | `204` |
 
 ### Transactions
 
@@ -102,8 +109,9 @@ Base URL: `http://localhost:8080/api` (or `http://localhost:3000/api` through th
 | `GET` | `/transactions` | List transactions (optional filters below) | `200` |
 | `GET` | `/transactions/{id}` | Get one transaction | `200` |
 | `POST` | `/transactions` | Create a transaction | `201` |
-| `PUT` | `/transactions/{id}` | Update a transaction | `200` |
-| `DELETE` | `/transactions/{id}` | Delete a transaction | `204` |
+| `PUT` | `/transactions/{id}` | Replace a transaction (all fields required) | `200` |
+| `PATCH` | `/transactions/{id}` | Change only the fields you send | `200` |
+| `DELETE` | `/transactions/{id}` | Delete a transaction (`204` even if it is already gone) | `204` |
 
 **Filters for `GET /transactions`** (all optional, combinable):
 
@@ -144,7 +152,7 @@ Content-Type: application/json
   "description": "Groceries",
   "amount": 650.00,
   "type": "EXPENSE",
-  "date": "2026-11-28",
+  "transactionDate": "2026-11-28",
   "categoryId": 1
 }
 ```
@@ -152,10 +160,11 @@ Content-Type: application/json
 {
   "id": 1,
   "description": "Groceries",
-  "amount": 650.00,
+  "amount": 650.0,
   "type": "EXPENSE",
-  "date": "2026-11-28",
-  "categoryName": "Food"
+  "categoryId": 1,
+  "transactionDate": "2026-11-28",
+  "createdAt": "2026-11-28T09:15:42.123"
 }
 ```
 
@@ -166,9 +175,9 @@ GET /api/summary?year=2026&month=11
 ```
 ```json
 {
-  "totalIncome": 18500.00,
-  "totalExpenses": 2749.00,
-  "netBalance": 15751.00
+  "totalIncome": 18500.0,
+  "totalExpenses": 2749.0,
+  "netBalance": 15751.0
 }
 ```
 
@@ -179,7 +188,7 @@ GET /api/summary?year=2026&month=11
 | `description` | Required, not blank, max 255 characters |
 | `amount` | Required, must be greater than zero |
 | `type` | Required, `INCOME` or `EXPENSE` |
-| `date` | Required, ISO format `yyyy-MM-dd` |
+| `transactionDate` | Required, ISO format `yyyy-MM-dd` |
 | `categoryId` | Required, must reference an existing category |
 | category `name` | Required, not blank, max 100 characters, unique |
 
@@ -198,8 +207,8 @@ Every error uses the same JSON shape:
 
 | Status | When |
 |---|---|
-| `400 Bad Request` | Validation failed or the request body is malformed |
-| `404 Not Found` | The requested category or transaction does not exist |
+| `400 Bad Request` | Validation failed, a parameter is invalid, or the request body is malformed |
+| `404 Not Found` | The requested category or transaction does not exist (also when a transaction points to a category that does not exist) |
 | `409 Conflict` | Duplicate category name, or deleting a category that still has transactions |
 
 ---
@@ -231,7 +240,7 @@ Stop with `docker compose down` (data is kept in a Docker volume). Use `docker c
 
 ### Option B: Run locally
 
-1. Install PostgreSQL and create a database called `MoneyTracker_db`.
+1. Install PostgreSQL (16) and create a database called `MoneyTracker_db`.
 2. Set the connection details in `backend/src/main/resources/application.properties`:
    ```properties
    spring.datasource.url=jdbc:postgresql://localhost:5432/MoneyTracker_db
@@ -239,11 +248,13 @@ Stop with `docker compose down` (data is kept in a Docker volume). Use `docker c
    spring.datasource.password=<your-password>
    spring.sql.init.mode=always
    ```
+   (or set the `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` environment variables, which take priority).
 3. Run the backend:
    ```bash
    cd backend
    mvn spring-boot:run
    ```
+   The API is then at http://localhost:8080/api. To see the website too, serve the `frontend/` folder with any static server and proxy `/api` to port 8080 (the nginx config in `frontend/nginx.conf` shows how), or just use Docker.
 
 ### Verify it works
 
@@ -264,27 +275,9 @@ On Windows PowerShell use `curl.exe` instead of `curl`, or `Invoke-RestMethod`.
 
 ## Testing
 
-The backend has an automated test suite. **All 36 tests pass.**
+The backend has an automated test suite: repository tests (DAO against H2), controller integration tests (MockMvc, full Spring context) and `ApiBehaviourIntegrationTests`, which covers filters, the monthly summary, validation (`400`), unknown categories (`404`) and conflicts (`409`).
 
-![Maven test run: 36 tests, 0 failures, 0 errors, BUILD SUCCESS](docs/images/test-results.png)
-
-*Maven test run on 4 December 2026: `Tests run: 36, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS` in 21.5 seconds.*
-
-| Result | Count |
-|---|---|
-| Tests run | 36 |
-| Failures | 0 |
-| Errors | 0 |
-| Skipped | 0 |
-
-### Test classes
-
-| Test class | Package | Tests | Result |
-|---|---|---|---|
-| `TransactionRepositoryIntegrationTests` | `com.MoneyTracker.demo.repositories` | 4 | Passed |
-| All other test classes | `com.MoneyTracker.demo` | 32 | Passed |
-
-Repository integration tests run against an **in-memory H2 database** (`jdbc:h2:mem:testdb`) with a real Spring context and a real Hikari connection pool. They need no external services, so they run anywhere, including CI.
+Tests run against an **in-memory H2 database** (`jdbc:h2:mem:testdb`, PostgreSQL mode) with a real Spring context and a real Hikari connection pool. They need no external services, so they run anywhere, including CI. `src/test/resources/schema.sql` drops and recreates the tables so each Spring context starts clean.
 
 ### Run the tests
 
@@ -308,20 +301,22 @@ MoneyTracker-app/
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/MoneyTracker/demo/
-│       │   ├── controllers/    # REST endpoints
-│       │   ├── services/       # business rules
-│       │   ├── repositories/   # DAO interfaces + JdbcTemplate implementations
-│       │   ├── mappers/        # RowMappers and DTO mappers
-│       │   ├── models/         # Category, Transaction, TransactionType
-│       │   ├── dto/            # request/response objects (JSON shapes)
+│       │   ├── controllers/    # REST endpoints (/api/categories, /api/transactions, /api/summary)
+│       │   ├── services/       # business rules (+ impl/)
+│       │   ├── dao/            # DAO interfaces (+ impl/ with JdbcTemplate and RowMappers)
+│       │   ├── mappers/        # entity <-> DTO mappers (ModelMapper)
+│       │   ├── domain/
+│       │   │   ├── entities/   # Category, Transaction, Summary
+│       │   │   └── dto/        # request/response objects (JSON shapes)
+│       │   ├── config/         # JdbcTemplate and ModelMapper beans
 │       │   └── exceptions/     # custom exceptions + global handler
 │       ├── main/resources/     # application.properties, schema.sql
 │       └── test/               # integration and unit tests
 ├── frontend/
 │   ├── Dockerfile              # nginx image
 │   ├── nginx.conf              # serves static files, proxies /api to the backend
-│   ├── index.html
-│   ├── style.css
+│   ├── index.html              # Dashboard, Transactions and Categories pages
+│   ├── style.css               # responsive, light and dark mode
 │   └── app.js
 └── docs/images/                # screenshots used in this README
 ```
@@ -335,14 +330,24 @@ MoneyTracker-app/
 | **DAO behind an interface** | The service layer depends on an abstraction, so the persistence technology can change without touching business logic, and the DAO can be mocked in tests |
 | **Parameterised SQL (`?` placeholders) everywhere** | Prevents SQL injection, including in the dynamically built filter query, where only the *structure* is assembled and all *values* stay as parameters |
 | **DTOs separate from models** | Clients can only send and receive the fields the API intends to expose, and database changes do not automatically change the API |
-| **`BigDecimal` and `NUMERIC` for money** | Exact decimal arithmetic, no floating-point rounding errors |
+| **`NUMERIC` for money** | The database stores exact decimals; totals are rounded with `BigDecimal` before they leave the API |
 | **Validation at two levels** | Bean Validation gives friendly `400` responses, and database constraints are the last line of defence |
-| **Aggregation in SQL** | Monthly totals use `SUM ... GROUP BY` in the database instead of loading every row into Java |
+| **Aggregation in SQL** | Monthly totals use `SUM(...)` in the database instead of loading every row into Java |
 | **Centralised exception handling** | One `@RestControllerAdvice`, so every failure returns the same JSON shape and never leaks a stack trace |
 | **nginx reverse proxy in front of the API** | The browser only talks to one origin, so no CORS configuration is needed |
 | **Health-checked start-up order** | `depends_on: condition: service_healthy` avoids the classic "app starts before the database is ready" crash |
 | **Multi-stage Docker build** | The final image contains only the JRE and the jar, which makes it smaller and faster to ship |
 | **Credentials in `.env` (git-ignored)** | No secrets in source control, and `.env.example` documents what is needed |
+
+---
+
+## Roadmap
+
+- Move money fields from `Double` to `BigDecimal` end to end
+- Authentication and one account per user
+- Budgets per category, and charts over several months
+- CSV import and export
+- Pagination for long transaction lists
 
 ---
 

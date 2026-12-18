@@ -1,54 +1,52 @@
-
+# Start order: db -> backend -> frontend (each waits for the previous one to be healthy)
+# Values come from .env (copy .env.example). The defaults after ":-" let it run without one.
 services:
 
-  # PostgreSQL database
   db:
-    image: postgres:17
-    container_name: postgres_db
+    image: postgres:16
+    container_name: moneytracker_db
     environment:
-      POSTGRES_DB: studentdb
-      POSTGRES_USER: studentuser
-      POSTGRES_PASSWORD: studentpass
+      POSTGRES_DB: ${POSTGRES_DB:-MoneyTracker_db}
+      POSTGRES_USER: ${POSTGRES_USER:-MoneyTracker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-moneytracker_dev}
     ports:
-      - "5432:5432"
+      - "5433:5432"          # 5433 on your machine, so it never clashes with a local PostgreSQL
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U studentuser -d studentdb"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # Spring Boot application
-  app:
+  backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: springboot_app
+    container_name: moneytracker_backend
     ports:
       - "8080:8080"
     environment:
-      DB_URL: jdbc:postgresql://db:5432/studentdb
-      DB_USERNAME: studentuser
-      DB_PASSWORD: studentpass
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-MoneyTracker_db}
+      DB_USERNAME: ${POSTGRES_USER:-MoneyTracker}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-moneytracker_dev}
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/8080' || exit 1"]
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 30s
 
-  # Frontend starts once the backend is healthy
   frontend:
-    build: ./frontend
-    container_name: moneytracker-frontend
+    build:
+      context: ./frontend
+    container_name: moneytracker_frontend
     ports:
       - "3000:80"
     depends_on:
-      app:
+      backend:
         condition: service_healthy
 
 volumes:
