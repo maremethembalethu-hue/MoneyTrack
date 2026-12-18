@@ -62,7 +62,7 @@ public class TransactionsControllerIntegrationTests {
                 Category category = saveCategory();
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestTransactionDtoA(category));
 
-                mockMvc.perform(post("/transactions")
+                mockMvc.perform(post("/api/transactions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isCreated());
@@ -73,7 +73,7 @@ public class TransactionsControllerIntegrationTests {
                 Category category = saveCategory();
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestTransactionDtoA(category));
 
-                mockMvc.perform(post("/transactions")
+                mockMvc.perform(post("/api/transactions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isCreated())
@@ -88,7 +88,7 @@ public class TransactionsControllerIntegrationTests {
 
         @Test
         public void testThatListTransactionsReturnsHttpStatus200Ok() throws Exception {
-                mockMvc.perform(get("/transactions")
+                mockMvc.perform(get("/api/transactions")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk());
         }
@@ -99,7 +99,7 @@ public class TransactionsControllerIntegrationTests {
                 saveTransaction(category);
 
                 // The response is a JSON array, so we look at element [0]
-                mockMvc.perform(get("/transactions")
+                mockMvc.perform(get("/api/transactions")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(jsonPath("$[0].categoryId").value(category.getId()))
                                 .andExpect(jsonPath("$[0].description").value("Monthly Salary"));
@@ -111,14 +111,14 @@ public class TransactionsControllerIntegrationTests {
         public void testThatGetTransactionReturnsHttpStatus200OkWhenTransactionExists() throws Exception {
                 Transaction saved = saveTransaction(saveCategory());
 
-                mockMvc.perform(get("/transactions/" + saved.getId())
+                mockMvc.perform(get("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk());
         }
 
         @Test
         public void testThatGetTransactionReturnsHttpStatus404WhenTransactionDoesntExist() throws Exception {
-                mockMvc.perform(get("/transactions/999")
+                mockMvc.perform(get("/api/transactions/999")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNotFound());
         }
@@ -134,7 +134,7 @@ public class TransactionsControllerIntegrationTests {
                 dto.setId(saved.getId());
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(put("/transactions/" + saved.getId())
+                mockMvc.perform(put("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isOk());
@@ -145,7 +145,7 @@ public class TransactionsControllerIntegrationTests {
                 Category category = saveCategory();
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestTransactionDtoA(category));
 
-                mockMvc.perform(put("/transactions/999")
+                mockMvc.perform(put("/api/transactions/999")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isNotFound());
@@ -161,7 +161,7 @@ public class TransactionsControllerIntegrationTests {
                 dto.setDescription("Going To The Movies");
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(put("/transactions/" + saved.getId())
+                mockMvc.perform(put("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(jsonPath("$.id").value(saved.getId()))
@@ -180,7 +180,7 @@ public class TransactionsControllerIntegrationTests {
                 dto.setDescription("Going To The Movies");
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(patch("/transactions/" + saved.getId())
+                mockMvc.perform(patch("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isOk());
@@ -195,7 +195,7 @@ public class TransactionsControllerIntegrationTests {
                 dto.setDescription("Going To The Movies");
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(patch("/transactions/" + saved.getId())
+                mockMvc.perform(patch("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(jsonPath("$.id").value(saved.getId()))
@@ -207,7 +207,7 @@ public class TransactionsControllerIntegrationTests {
 
         @Test
         public void testThatDeleteNonExistingTransactionReturnsHttpStatus204NoContent() throws Exception {
-                mockMvc.perform(delete("/transactions/100")
+                mockMvc.perform(delete("/api/transactions/100")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNoContent());
         }
@@ -216,7 +216,7 @@ public class TransactionsControllerIntegrationTests {
         public void testThatDeleteExistingTransactionReturnsHttpStatus204NoContent() throws Exception {
                 Transaction saved = saveTransaction(saveCategory());
 
-                mockMvc.perform(delete("/transactions/" + saved.getId())
+                mockMvc.perform(delete("/api/transactions/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNoContent());
         }

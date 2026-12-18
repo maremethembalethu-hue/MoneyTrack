@@ -49,7 +49,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatCreateCategoryReturnsHttp201Created() throws Exception {
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-                mockMvc.perform(post("/categories")
+                mockMvc.perform(post("/api/categories")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isCreated());
@@ -59,7 +59,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatCreateCategoryReturnsSavedCategory() throws Exception {
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-                mockMvc.perform(post("/categories")
+                mockMvc.perform(post("/api/categories")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(jsonPath("$.id").isNumber())
@@ -70,7 +70,7 @@ public class CategoryControllerIntegrationTests {
 
         @Test
         public void testThatListCategoriesReturnsHttpStatus200() throws Exception {
-                mockMvc.perform(get("/categories")
+                mockMvc.perform(get("/api/categories")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk());
         }
@@ -80,7 +80,7 @@ public class CategoryControllerIntegrationTests {
                 saveCategoryA();
 
                 // The response is a JSON array, so we look at element [0]
-                mockMvc.perform(get("/categories")
+                mockMvc.perform(get("/api/categories")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(jsonPath("$[0].id").isNumber())
                                 .andExpect(jsonPath("$[0].name").value("Food"));
@@ -92,7 +92,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatGetCategoryReturnsHttpStatus200WhenCategoryExists() throws Exception {
                 Category saved = saveCategoryA();
 
-                mockMvc.perform(get("/categories/" + saved.getId())
+                mockMvc.perform(get("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk());
         }
@@ -101,7 +101,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatGetCategoryReturnsCategoryWhenCategoryExists() throws Exception {
                 Category saved = saveCategoryA();
 
-                mockMvc.perform(get("/categories/" + saved.getId())
+                mockMvc.perform(get("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(jsonPath("$.id").value(saved.getId()))
                                 .andExpect(jsonPath("$.name").value("Food"));
@@ -109,7 +109,7 @@ public class CategoryControllerIntegrationTests {
 
         @Test
         public void testThatGetCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
-                mockMvc.perform(get("/categories/99")
+                mockMvc.perform(get("/api/categories/99")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNotFound());
         }
@@ -120,7 +120,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatFullUpdateCategoryReturnsHttpStatus404WhenNoCategoryExists() throws Exception {
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-                mockMvc.perform(put("/categories/99")
+                mockMvc.perform(put("/api/categories/99")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isNotFound());
@@ -131,7 +131,7 @@ public class CategoryControllerIntegrationTests {
                 Category saved = saveCategoryA();
                 String json = jsonMapper.writeValueAsString(TestDataUtil.createTestCategoryDtoA());
 
-                mockMvc.perform(put("/categories/" + saved.getId())
+                mockMvc.perform(put("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isOk());
@@ -145,7 +145,7 @@ public class CategoryControllerIntegrationTests {
                 categoryB.setId(saved.getId());
                 String json = jsonMapper.writeValueAsString(categoryB);
 
-                mockMvc.perform(put("/categories/" + saved.getId())
+                mockMvc.perform(put("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(jsonPath("$.id").value(saved.getId()))
@@ -162,7 +162,7 @@ public class CategoryControllerIntegrationTests {
                 dto.setName("UPDATED");
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(patch("/categories/" + saved.getId())
+                mockMvc.perform(patch("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(status().isOk());
@@ -176,7 +176,7 @@ public class CategoryControllerIntegrationTests {
                 dto.setName("UPDATED");
                 String json = jsonMapper.writeValueAsString(dto);
 
-                mockMvc.perform(patch("/categories/" + saved.getId())
+                mockMvc.perform(patch("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json))
                                 .andExpect(jsonPath("$.id").value(saved.getId()))
@@ -187,7 +187,7 @@ public class CategoryControllerIntegrationTests {
 
         @Test
         public void testThatDeleteCategoryReturnsHttpStatus204ForNonExistingCategory() throws Exception {
-                mockMvc.perform(delete("/categories/999")
+                mockMvc.perform(delete("/api/categories/999")
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNoContent());
         }
@@ -196,7 +196,7 @@ public class CategoryControllerIntegrationTests {
         public void testThatDeleteCategoryReturnsHttpStatus204ForExistingCategory() throws Exception {
                 Category saved = saveCategoryA();
 
-                mockMvc.perform(delete("/categories/" + saved.getId())
+                mockMvc.perform(delete("/api/categories/" + saved.getId())
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isNoContent());
         }
